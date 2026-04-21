@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="الصلاة">
+<meta name="theme-color" content="#1D9E75">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>أوقات الصلاة</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+    direction: rtl; background: #f5f5f0;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 1rem) 1rem env(safe-area-inset-bottom, 1rem);
+    padding-top: max(env(safe-area-inset-top), 1.5rem);
+    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+  }
+  .app { max-width: 500px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 1.25rem; }
+  .header h1 { font-size: 26px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
+  .header p { font-size: 14px; color: #666; }
+  .select-wrap { position: relative; margin-bottom: 1rem; }
+  .select-wrap::after {
+    content: '▾'; position: absolute; left: 14px; top: 50%;
+    transform: translateY(-50%); color: #999; pointer-events: none; font-size: 14px;
+  }
+  select {
+    width: 100%; padding: 11px 14px; font-size: 16px; border: 1px solid #ddd;
+    border-radius: 12px; background: #fff; color: #1a1a1a;
+    -webkit-appearance: none; appearance: none; cursor: pointer; outline: none;
+    font-family: -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+  }
+  select:focus { border-color: #1D9E75; }
+  .date-bar {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 1.25rem; padding: 9px 14px; background: #fff;
+    border-radius: 12px; font-size: 13px; color: #666; border: 1px solid #eee;
+  }
+  .prayers-grid { display: flex; flex-direction: column; gap: 10px; }
+  .prayer-card { background: #fff; border: 1px solid #e8e8e8; border-radius: 16px; overflow: hidden; }
+  .prayer-card.next-prayer  { border: 2px solid #1D9E75; }
+  .prayer-card.active-iqama { border: 2px solid #185FA5; }
+  .prayer-main { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; }
+  .prayer-card.next-prayer  .prayer-main { background: #f0faf6; }
+  .prayer-card.active-iqama .prayer-main { background: #eaf3fb; }
+  .prayer-left { display: flex; align-items: center; gap: 10px; }
+  .prayer-icon { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; background: #f5f5f0; flex-shrink: 0; }
+  .prayer-name { font-size: 16px; font-weight: 700; color: #1a1a1a; }
+  .prayer-card.next-prayer  .prayer-name { color: #085041; }
+  .prayer-card.active-iqama .prayer-name { color: #0C447C; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 600; margin-top: 4px; display: inline-block; }
+  .badge-next  { background: #9FE1CB; color: #085041; }
+  .badge-iqama { background: #B5D4F4; color: #0C447C; }
+  .prayer-times { display: flex; align-items: center; }
+  .time-block { text-align: center; padding: 0 9px; }
+  .time-label { font-size: 11px; color: #999; margin-bottom: 2px; }
+  .prayer-card.next-prayer  .time-label { color: #0F6E56; }
+  .prayer-card.active-iqama .time-label { color: #185FA5; }
+  .time-val { font-size: 14px; font-weight: 700; color: #1a1a1a; white-space: nowrap; }
+  .prayer-card.next-prayer  .time-val { color: #085041; }
+  .prayer-card.active-iqama .time-val { color: #0C447C; }
+  .dur-val { font-size: 12px; color: #aaa; white-space: nowrap; }
+  .prayer-card.next-prayer  .dur-val { color: #0F6E56; }
+  .prayer-card.active-iqama .dur-val { color: #185FA5; }
+  .vdivider { width: 1px; height: 30px; background: #eee; flex-shrink: 0; }
+  .cd-bar-adhan {
+    background: #e6f7f1; border-top: 1px solid #9FE1CB;
+    padding: 9px 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cd-bar-adhan .cd-label { font-size: 12px; color: #0F6E56; font-weight: 600; }
+  .cd-bar-adhan .cd-timer { font-size: 22px; font-weight: 700; color: #085041; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .cd-bar-iqama {
+    background: #e8f2fc; border-top: 1px solid #B5D4F4;
+    padding: 9px 15px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cd-bar-iqama .cd-label { font-size: 12px; color: #185FA5; font-weight: 600; }
+  .cd-bar-iqama .cd-timer { font-size: 22px; font-weight: 700; color: #0C447C; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  .footer { text-align: center; margin-top: 1.5rem; font-size: 13px; color: #888; padding-bottom: 0.5rem; }
+  .install-hint {
+    display: none; text-align: center; margin-top: 1rem;
+    background: #fff; border: 1px solid #eee; border-radius: 12px;
+    padding: 10px 14px; font-size: 13px; color: #555; line-height: 1.6;
+  }
+  .install-hint.show { display: block; }
+  @media (max-width: 380px) {
+    .time-block { padding: 0 6px; }
+    .time-val { font-size: 13px; }
+    .cd-bar-adhan .cd-timer, .cd-bar-iqama .cd-timer { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🕌 أوقات الصلاة</h1>
+    <p id="city-label">الخبر، المنطقة الشرقية</p>
+  </div>
+  <div class="select-wrap">
+    <select id="citySelect"></select>
+  </div>
+  <div class="date-bar">
+    <span id="hijri-date"></span>
+    <span>·</span>
+    <span id="greg-date"></span>
+  </div>
+  <div class="prayers-grid" id="prayersGrid"></div>
+  <div class="footer" id="nextText"></div>
+  <div class="install-hint" id="installHint">
+    📲 لإضافة التطبيق للشاشة الرئيسية:<br>
+    اضغط <strong>↑</strong> ثم اختر <strong>"Add to Home Screen"</strong>
+  </div>
+</div>
+
+<script>
+var CITIES = [
+  { key:"khobar",  name:"الخبر",          region:"المنطقة الشرقية",       lat:26.2172, lng:50.1971 },
+  { key:"dammam",  name:"الدمام",          region:"المنطقة الشرقية",       lat:26.4207, lng:50.0888 },
+  { key:"jubail",  name:"الجبيل",          region:"المنطقة الشرقية",       lat:27.0046, lng:49.6580 },
+  { key:"riyadh",  name:"الرياض",          region:"منطقة الرياض",          lat:24.6877, lng:46.7219 },
+  { key:"jeddah",  name:"جدة",             region:"منطقة مكة المكرمة",     lat:21.4858, lng:39.1925 },
+  { key:"makkah",  name:"مكة المكرمة",     region:"منطقة مكة المكرمة",     lat:21.3891, lng:39.8579 },
+  { key:"madinah", name:"المدينة المنورة", region:"منطقة المدينة المنورة", lat:24.5247, lng:39.5692 },
+  { key:"taif",    name:"الطائف",          region:"منطقة مكة المكرمة",     lat:21.2703, lng:40.4158 },
+  { key:"abha",    name:"أبها",            region:"منطقة عسير",            lat:18.2164, lng:42.5053 },
+  { key:"tabuk",   name:"تبوك",            region:"منطقة تبوك",            lat:28.3998, lng:36.5714 },
+  { key:"hail",    name:"حائل",            region:"منطقة حائل",            lat:27.5114, lng:41.7208 },
+  { key:"najran",  name:"نجران",           region:"منطقة نجران",           lat:17.4924, lng:44.1277 },
+];
+var IQAMA    = { fajr:30, dhuhr:20, asr:20, maghrib:15, isha:20 };
+var NAMES    = { fajr:"الفجر", dhuhr:"الظهر", asr:"العصر", maghrib:"المغرب", isha:"العشاء" };
+var ICONS    = { fajr:"🌙", dhuhr:"☀️", asr:"🌤️", maghrib:"🌅", isha:"✨" };
+var ORDER    = ["fajr","dhuhr","asr","maghrib","isha"];
+var IQAMA_AR = { fajr:"٣٠", dhuhr:"٢٠", asr:"٢٠", maghrib:"١٥", isha:"٢٠" };
+var TZ = 3;
+var GREG_MONTHS  = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+var HIJRI_MONTHS = ["محرم","صفر","ربيع الأول","ربيع الثاني","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+
+function toHijri(date) {
+  var jd = Math.floor(date.getTime()/86400000 + 2440587.5);
+  var l=jd-1948440+10632, n=Math.floor((l-1)/10631);
+  l=l-10631*n+354;
+  var j=Math.floor((10985-l)/5316)*Math.floor((50*l)/17719)+Math.floor(l/5670)*Math.floor((43*l)/15238);
+  l=l-Math.floor((30-j)/15)*Math.floor((17719*j)/50)-Math.floor(j/16)*Math.floor((15238*j)/43)+29;
+  return { day:l-Math.floor((709*Math.floor((24*l)/709))/24), month:Math.floor((24*l)/709), year:30*n+j-30 };
+}
+function toArNum(n){ return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];}); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function rad(d){ return d*Math.PI/180; }
+function deg(r){ return r*180/Math.PI; }
+function fixAngle(a){ return a-360*Math.floor(a/360); }
+
+function sunPosition(date) {
+  var JD=date.getTime()/86400000+2440587.5, D=JD-2451545.0;
+  var g=rad(fixAngle(357.529+0.98560028*D)), q=fixAngle(280.459+0.98564736*D);
+  var L=rad(fixAngle(q+1.9150*Math.sin(g)+0.0200*Math.sin(2*g))), e=rad(23.439-0.00000036*D);
+  var dec=deg(Math.asin(Math.sin(e)*Math.sin(L)));
+  var EqT=q/15-fixAngle(deg(Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))))/15;
+  if(EqT>12)EqT-=24; else if(EqT<-12)EqT+=24;
+  return {dec:dec,EqT:EqT};
+}
+function hourAngle(lat,dec,elev) {
+  var val=(Math.sin(rad(elev))-Math.sin(rad(lat))*Math.sin(rad(dec)))/(Math.cos(rad(lat))*Math.cos(rad(dec)));
+  if(val<-1||val>1)return null;
+  return deg(Math.acos(val))/15;
+}
+function asrHA(lat,dec) {
+  return hourAngle(lat,dec,deg(Math.atan(1/(1+Math.tan(rad(Math.abs(lat-dec)))))));
+}
+function calcTimes(lat,lng,date) {
+  var sp=sunPosition(date), transit=12-sp.EqT-lng/15+TZ;
+  var maghrib=transit+(hourAngle(lat,sp.dec,-0.833)||0);
+  return {
+    fajr:   transit-(hourAngle(lat,sp.dec,-18.5)||0),
+    dhuhr:  transit+0.05,
+    asr:    transit+(asrHA(lat,sp.dec)||0),
+    maghrib:maghrib, isha:maghrib+1.5
+  };
+}
+function hToStr(h) {
+  var t=((h%24)+24)%24, hh=Math.floor(t), mm=Math.round((t-hh)*60);
+  if(mm===60){hh=(hh+1)%24;mm=0;} return pad(hh)+':'+pad(mm);
+}
+function to12(t24) {
+  var p=t24.split(':').map(Number);
+  return (p[0]%12||12)+':'+pad(p[1])+' '+(p[0]<12?'ص':'م');
+}
+function addMins(t24,mins) {
+  var p=t24.split(':').map(Number),total=p[0]*60+p[1]+mins;
+  return pad(Math.floor(total/60)%24)+':'+pad(total%60);
+}
+function toSecs(t24){ var p=t24.split(':').map(Number); return p[0]*3600+p[1]*60; }
+function toAr(n){ return String(n).padStart(2,'0').replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];}); }
+function secsToStr(s) {
+  if(s<=0)return '٠٠:٠٠:٠٠';
+  var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  return (h>0?toAr(h)+':':'')+toAr(m)+':'+toAr(sec);
+}
+
+var T24={}, T24_IQAMA={};
+
+function getState(p,nowSecs) {
+  var a=toSecs(T24[p]), q=toSecs(T24_IQAMA[p]);
+  var idx=ORDER.indexOf(p), nextSec=86400+toSecs(T24[ORDER[0]]);
+  for(var i=idx+1;i<ORDER.length;i++){if(toSecs(T24[ORDER[i]])>nowSecs){nextSec=toSecs(T24[ORDER[i]]);break;}}
+  if(nowSecs>=q&&nowSecs<nextSec)return 'done';
+  if(nowSecs>=a&&nowSecs<q)return 'iqama-countdown';
+  if(a>nowSecs)return 'upcoming';
+  return 'done';
+}
+
+// حفظ آخر مدينة مختارة
+var savedCity = localStorage.getItem('selectedCity') || 'khobar';
+
+var sel=document.getElementById('citySelect');
+CITIES.forEach(function(c){
+  var o=document.createElement('option');
+  o.value=c.key; o.textContent=c.name;
+  if(c.key===savedCity) o.selected=true;
+  sel.appendChild(o);
+});
+sel.addEventListener('change',function(){
+  localStorage.setItem('selectedCity', sel.value);
+  render();
+});
+
+function render() {
+  var city=null;
+  for(var i=0;i<CITIES.length;i++){if(CITIES[i].key===sel.value){city=CITIES[i];break;}}
+  document.getElementById('city-label').textContent=city.name+'، '+city.region;
+  var now=new Date();
+  document.getElementById('greg-date').textContent=now.getDate()+' '+GREG_MONTHS[now.getMonth()]+' '+now.getFullYear();
+  var h=toHijri(now);
+  document.getElementById('hijri-date').textContent=toArNum(h.day)+' '+HIJRI_MONTHS[h.month-1]+' '+toArNum(h.year);
+  var raw=calcTimes(city.lat,city.lng,now);
+  for(var pi=0;pi<ORDER.length;pi++){
+    var p=ORDER[pi]; T24[p]=hToStr(raw[p]); T24_IQAMA[p]=addMins(T24[p],IQAMA[p]);
+  }
+  var nowSecs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+  var nextP=ORDER[0];
+  for(var pi=0;pi<ORDER.length;pi++){if(toSecs(T24[ORDER[pi]])>nowSecs){nextP=ORDER[pi];break;}}
+
+  var html='';
+  for(var pi=0;pi<ORDER.length;pi++){
+    var p=ORDER[pi], state=getState(p,nowSecs);
+    var isNext=(p===nextP&&state==='upcoming'), isIqama=(state==='iqama-countdown');
+    var cardCls=isIqama?'active-iqama':isNext?'next-prayer':'';
+    var badge=isIqama?'<span class="badge badge-iqama">⏳ في انتظار الإقامة</span>':isNext?'<span class="badge badge-next">الصلاة القادمة</span>':'';
+    var cdBar=isNext
+      ?'<div class="cd-bar-adhan"><span class="cd-label">⏱ الوقت المتبقي للأذان</span><span class="cd-timer" id="cd-adhan-'+p+'"></span></div>'
+      :isIqama
+        ?'<div class="cd-bar-iqama"><span class="cd-label">🔔 الوقت المتبقي للإقامة</span><span class="cd-timer" id="cd-iqama-'+p+'"></span></div>'
+        :'';
+    html+='<div class="prayer-card '+cardCls+'">'
+      +'<div class="prayer-main">'
+      +'<div class="prayer-left"><div class="prayer-icon">'+ICONS[p]+'</div>'
+      +'<div><div class="prayer-name">'+NAMES[p]+'</div>'+badge+'</div></div>'
+      +'<div class="prayer-times">'
+      +'<div class="time-block"><div class="time-label">الأذان</div><div class="time-val">'+to12(T24[p])+'</div></div>'
+      +'<div class="vdivider"></div>'
+      +'<div class="time-block"><div class="time-label">الإقامة</div><div class="time-val">'+to12(T24_IQAMA[p])+'</div></div>'
+      +'<div class="vdivider"></div>'
+      +'<div class="time-block"><div class="time-label">المدة</div><div class="dur-val">بعد '+IQAMA_AR[p]+' د</div></div>'
+      +'</div></div>'+cdBar+'</div>';
+  }
+  document.getElementById('prayersGrid').innerHTML=html;
+  var diff=toSecs(T24[nextP])-nowSecs; if(diff<0)diff+=86400;
+  var dh=Math.floor(diff/3600),dm=Math.floor((diff%3600)/60);
+  document.getElementById('nextText').textContent='صلاة '+NAMES[nextP]+' بعد '+(dh>0?dh+' ساعة و'+dm+' دقيقة':dm+' دقيقة');
+  updateCountdowns();
+}
+
+function updateCountdowns() {
+  var now=new Date(), nowSecs=now.getHours()*3600+now.getMinutes()*60+now.getSeconds();
+  for(var pi=0;pi<ORDER.length;pi++){
+    var p=ORDER[pi];
+    var ae=document.getElementById('cd-adhan-'+p), ie=document.getElementById('cd-iqama-'+p);
+    if(ae){var d=toSecs(T24[p])-nowSecs;if(d<0)d+=86400;ae.textContent=secsToStr(d);}
+    if(ie){var d=toSecs(T24_IQAMA[p])-nowSecs;if(d<0)d+=86400;ie.textContent=secsToStr(d);}
+  }
+}
+
+function tick(){
+  var now=new Date();
+  if(now.getSeconds()===0){render();return;}
+  updateCountdowns();
+}
+
+// Service Worker
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+
+// إظهار تلميح التثبيت على iOS إذا لم يكن مثبتاً
+var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+var isStandalone=window.navigator.standalone;
+if(isIOS && !isStandalone){
+  document.getElementById('installHint').classList.add('show');
+}
+
+render();
+setInterval(tick,1000);
+</script>
+</body>
+</html>
